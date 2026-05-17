@@ -1,7 +1,12 @@
 import pytest
 
 from prompt_transpiler.jobs.models import JobStatus
-from prompt_transpiler.jobs.store import MemoryJobStore, SQLiteJobStore
+from prompt_transpiler.jobs.store import MemoryJobStore, SQLiteJobStore, _to_update_clause
+
+
+def test_to_update_clause_invalid_column() -> None:
+    with pytest.raises(ValueError, match="Invalid column name"):
+        _to_update_clause({"invalid column": 1})
 
 
 def _assert_basic_flow(store):
