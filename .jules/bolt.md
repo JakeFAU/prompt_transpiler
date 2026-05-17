@@ -1,0 +1,1 @@
+## 2026-05-17 - Cache LLM Providers **Learning:** Async LLM clients carry heavy initialization overhead and their instances or factory functions should be cached. **Action:** Always use @functools.cache for globally accessed factory functions creating heavy async clients, and ensure test isolation by adding an autouse=True fixture to clear the cache.
