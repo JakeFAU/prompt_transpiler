@@ -144,6 +144,39 @@ async def test_llm_adjudicator_invalid_json(mock_model):
 
 
 @pytest.mark.asyncio
+async def test_llm_adjudicator_non_dict_json(mock_model):
+    """
+    Edge Case: The LLM returns valid JSON that is a list (or scalar) rather than a dictionary.
+    This tests that LLMAdjudicator safely catches the internal AttributeError/TypeError
+    and returns a score of 0.0 without crashing.
+    """
+    with (
+        patch("prompt_transpiler.core.scoring.get_llm_provider") as mock_get_provider,
+        patch("prompt_transpiler.core.scoring.token_collector.add") as mock_token_add,
+    ):
+        mock_provider = AsyncMock()
+        # Return valid JSON that parses to a list, not a dict
+        mock_provider.generate.return_value = LLMResponse(
+            content="[1, 2, 3]", model_name="gpt-4o", usage=TokenUsage(total_tokens=100)
+        )
+        mock_get_provider.return_value = mock_provider
+
+        judge = LLMAdjudicator()
+        original = OriginalPrompt(
+            payload=PromptPayload(messages=[Message(role="user", content="orig")]), model=mock_model
+        )
+        candidate = CandidatePrompt(
+            payload=PromptPayload(messages=[Message(role="user", content="cand")]), model=mock_model
+        )
+
+        score = await judge.evaluate(candidate, original)
+
+        assert score == 0.0
+        mock_provider.generate.assert_called_once()
+        mock_token_add.assert_called_once_with("gpt-4o", mock_provider.generate.return_value.usage)
+
+
+@pytest.mark.asyncio
 async def test_llm_adjudicator_failure(mock_model):
     with patch("prompt_transpiler.core.scoring.get_llm_provider") as mock_get_provider:
         mock_provider = AsyncMock()
