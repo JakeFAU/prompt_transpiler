@@ -231,6 +231,16 @@ class LLMAdjudicator(IJudge, BaseRole):
         """
         Runs the evaluation and returns 0.0 (legacy return).
         The component scores are updated on the Candidate object.
+
+        Args:
+            candidate: The newly synthesized prompt to evaluate.
+            original: The baseline prompt used for comparison.
+
+        Returns:
+            float: 0.0 (legacy return value; actual scores are mutated on the candidate).
+
+        Raises:
+            EvaluationError: If the Judge fails to output valid JSON.
         """
         attributes = self._get_base_attributes()
         if self.scoring_algorithm:

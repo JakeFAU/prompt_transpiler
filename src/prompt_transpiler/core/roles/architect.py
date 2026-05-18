@@ -46,6 +46,17 @@ class GPTArchitect(IArchitect, BaseRole):
     ) -> CandidatePrompt:
         """
         Generate a new prompt candidate based on the IR and optional feedback.
+
+        Args:
+            ir: The model-agnostic specification of the prompt's intent and constraints.
+            target_model: The specific model to optimize the new prompt for.
+            feedback: Optional constructive feedback from a previous evaluation attempt.
+
+        Returns:
+            CandidatePrompt: The newly synthesized prompt ready for testing.
+
+        Raises:
+            ArchitectureError: If the generation of the candidate prompt fails.
         """
         attributes = self._get_base_attributes()
         attributes["prompt_transpiler.target_model"] = target_model.model_name

@@ -26,6 +26,15 @@ class DefaultHistorian(IHistorian):
     async def establish_baseline(self, original_prompt: OriginalPrompt) -> OriginalPrompt:
         """
         Execute the original prompt on its source model to capture a baseline response.
+
+        Args:
+            original_prompt: The prompt object containing the raw text and source model details.
+
+        Returns:
+            OriginalPrompt: The same prompt object mutated to include the baseline response.
+
+        Raises:
+            ProviderError: If the generation of the baseline response from the source model fails.
         """
         logger.info("Historian starting baseline run", model=original_prompt.model.model_name)
 
