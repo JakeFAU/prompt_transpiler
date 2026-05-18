@@ -1,0 +1,2 @@
+
+## 2026-05-18 - [Fix Bandit B608 false positive with f-strings in SQL] **Vulnerability:** [SQL Injection risk in dynamically built query via f-string column names] **Learning:** [Bandit will correctly flag f-string SQL as B608 even if preceded by validation (.isidentifier()). This false positive must be suppressed cleanly with an inline comment] **Prevention:** [Always validate dynamic columns explicitly, then append `# nosec B608` on the execute line]
