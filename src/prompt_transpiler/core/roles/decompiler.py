@@ -85,6 +85,17 @@ class GeminiDecompiler(IDecompiler, BaseRole):
     ) -> IntermediateRepresentation:
         """
         Decompile a raw prompt into a structured specification.
+
+        Args:
+            original_prompt: The initial prompt and its baseline context to analyze.
+            target_model: The model for which the new prompt will eventually be optimized.
+
+        Returns:
+            IntermediateRepresentation: A structured, model-agnostic specification of the
+                prompt's intent.
+
+        Raises:
+            DecompilationError: If the LLM fails to return a valid JSON specification.
         """
         attributes = self._get_base_attributes()
         attributes["prompt_transpiler.source_model"] = original_prompt.model.model_name
