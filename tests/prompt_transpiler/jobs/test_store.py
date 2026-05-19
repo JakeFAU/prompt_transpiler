@@ -56,6 +56,16 @@ def test_memory_store_flow():
     _assert_cancel_requested(store)
 
 
+def test_store_sql_injection_prevention(tmp_path):
+    db_path = tmp_path / "jobs.sqlite"
+    store = SQLiteJobStore(str(db_path))
+    job_id = store.create_job({"raw_prompt": "hello"})
+
+    # Should raise ValueError due to invalid identifier
+    with pytest.raises(ValueError, match="Invalid field name"):
+        store.update_job(job_id, **{"invalid col = 1": "value"})
+
+
 def test_sqlite_store_flow(tmp_path):
     db_path = tmp_path / "jobs.sqlite"
     store = SQLiteJobStore(str(db_path))
