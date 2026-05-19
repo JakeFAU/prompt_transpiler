@@ -161,3 +161,40 @@ async def test_llm_adjudicator_failure(mock_model):
         score = await judge.evaluate(candidate, original)
         assert score == 0.0
         # Should log error but not raise, based on implementation
+
+
+@pytest.mark.asyncio
+async def test_evaluate_json_list_returns_zero(mock_model, mocker):
+    """
+    Test that evaluate handles a valid JSON list gracefully.
+    Edge Case: The LLM returns a valid JSON string that parses to a list instead of a dictionary,
+    causing an AttributeError internally that is caught and results in a safe 0.0 score.
+    """
+    mock_get_provider = mocker.patch("prompt_transpiler.core.scoring.get_llm_provider")
+    mock_token_collector_add = mocker.patch("prompt_transpiler.core.scoring.token_collector.add")
+
+    mock_provider = mocker.AsyncMock()
+    mock_provider.generate.return_value = LLMResponse(
+        content="[1, 2, 3]",
+        model_name="gpt-4o",
+        usage=TokenUsage(total_tokens=100),
+    )
+    mock_get_provider.return_value = mock_provider
+
+    judge = LLMAdjudicator()
+    original = OriginalPrompt(
+        payload=PromptPayload(messages=[Message(role="user", content="orig")]),
+        model=mock_model,
+        response="base",
+    )
+    candidate = CandidatePrompt(
+        payload=PromptPayload(messages=[Message(role="user", content="cand")]),
+        model=mock_model,
+        response="cand_resp",
+    )
+
+    score = await judge.evaluate(candidate, original)
+
+    assert score == 0.0
+    mock_provider.generate.assert_called_once()
+    mock_token_collector_add.assert_called_once()
