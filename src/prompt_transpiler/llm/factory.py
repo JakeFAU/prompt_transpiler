@@ -1,5 +1,7 @@
 """Factory for constructing LLM provider adapters."""
 
+import functools
+
 from prompt_transpiler.llm.anthropic import AnthropicAdapter
 from prompt_transpiler.llm.base import LLMProvider
 from prompt_transpiler.llm.gemini import GeminiAdapter
@@ -7,6 +9,10 @@ from prompt_transpiler.llm.huggingface import HuggingFaceAdapter
 from prompt_transpiler.llm.openai import OpenAIAdapter
 
 
+# Cache the factory function to reuse LLM provider instances (which contain heavy async
+# clients like AsyncOpenAI) instead of recreating them on every call, preventing
+# performance degradation during repetitive processing.
+@functools.cache
 def get_llm_provider(provider_name: str) -> LLMProvider:
     """
     Factory function to get an LLM provider instance based on the provider name.
