@@ -123,6 +123,38 @@ async def test_llm_adjudicator_success(mock_model):
 
 
 @pytest.mark.asyncio
+async def test_llm_adjudicator_unexpected_json_type(mock_model):
+    """
+    Test that LLMAdjudicator safely handles valid JSON that parses to a list
+    instead of a dictionary, catching the internal AttributeError/TypeError
+    and returning 0.0.
+    """
+    with (
+        patch("prompt_transpiler.core.scoring.get_llm_provider") as mock_get_provider,
+        patch("prompt_transpiler.core.scoring.token_collector.add") as _mock_token_add,
+    ):
+        mock_provider = AsyncMock()
+        # Valid JSON, but parses to a list, not a dict
+        mock_provider.generate.return_value = LLMResponse(
+            content='["this", "is", "a", "list"]',
+            model_name="gpt-4o",
+            usage=TokenUsage(total_tokens=100),
+        )
+        mock_get_provider.return_value = mock_provider
+
+        judge = LLMAdjudicator()
+        original = OriginalPrompt(
+            payload=PromptPayload(messages=[Message(role="user", content="orig")]), model=mock_model
+        )
+        candidate = CandidatePrompt(
+            payload=PromptPayload(messages=[Message(role="user", content="cand")]), model=mock_model
+        )
+
+        score = await judge.evaluate(candidate, original)
+        assert score == 0.0
+
+
+@pytest.mark.asyncio
 async def test_llm_adjudicator_invalid_json(mock_model):
     with patch("prompt_transpiler.core.scoring.get_llm_provider") as mock_get_provider:
         mock_provider = AsyncMock()
