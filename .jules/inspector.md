@@ -1,0 +1,1 @@
+## 2026-05-22 - LLMAdjudicator JSON Type Mismatch **Edge Case:** Valid JSON array returned by LLM instead of dictionary. **Learning:** Internal methods fail with AttributeError, but the outer evaluate() method catches generic exceptions and safely returns 0.0. **Action:** Test for unexpected data types returned by LLM providers, even when JSON is valid.
