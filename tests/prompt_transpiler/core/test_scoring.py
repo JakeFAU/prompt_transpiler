@@ -161,3 +161,31 @@ async def test_llm_adjudicator_failure(mock_model):
         score = await judge.evaluate(candidate, original)
         assert score == 0.0
         # Should log error but not raise, based on implementation
+
+
+@pytest.mark.asyncio
+async def test_evaluate_json_list_fails_safely(mock_model, mocker):
+    """
+    Tests the edge case where the LLM returns valid JSON that is a list instead of a dict.
+    The adjudicator expects a dict to access keys like 'primary_intent_verdict'.
+    This test ensures that a generic Exception (like TypeError/AttributeError) is caught
+    and the evaluate method gracefully returns 0.0 instead of crashing.
+    """
+    mock_get_provider = mocker.patch("prompt_transpiler.core.scoring.get_llm_provider")
+    mock_provider = mocker.AsyncMock()
+    mock_provider.generate.return_value = LLMResponse(
+        content="[]", model_name="gpt-4o", usage=TokenUsage(total_tokens=100)
+    )
+    mock_get_provider.return_value = mock_provider
+    mocker.patch("prompt_transpiler.core.scoring.token_collector.add")
+
+    judge = LLMAdjudicator()
+    original = OriginalPrompt(
+        payload=PromptPayload(messages=[Message(role="user", content="orig")]), model=mock_model
+    )
+    candidate = CandidatePrompt(
+        payload=PromptPayload(messages=[Message(role="user", content="cand")]), model=mock_model
+    )
+
+    score = await judge.evaluate(candidate, original)
+    assert score == 0.0

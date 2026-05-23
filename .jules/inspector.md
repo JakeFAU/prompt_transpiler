@@ -1,0 +1,1 @@
+## 2024-05-24 - LLMAdjudicator returns 0.0 when JSON list is passed **Edge Case:** Tested LLMAdjudicator with `[]` instead of `{}`. **Learning:** Internal methods `_apply_numeric_scores` crash with AttributeError, and outer `evaluate` catches it, returning 0.0 **Action:** Always assert `isinstance(data, dict)` immediately after `json.loads` in LLM-based output handlers.
