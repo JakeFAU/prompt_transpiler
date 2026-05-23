@@ -6,6 +6,13 @@ from prompt_transpiler.dto.models import (
     PromptStyle,
     Provider,
 )
+from prompt_transpiler.llm.factory import get_llm_provider
+
+
+@pytest.fixture(autouse=True)
+def clear_factory_cache():
+    """Clear factory cache to prevent test suite pollution."""
+    get_llm_provider.cache_clear()
 
 
 @pytest.fixture

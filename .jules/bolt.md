@@ -1,0 +1,1 @@
+## 2024-05-18 - Caching API Clients **Learning:** Using `@functools.cache` on factory functions that return stateless API clients (like LLM providers) reuses HTTP connection pools across the application lifecycle, avoiding significant TLS overhead on every API call. **Action:** Always look for opportunities to cache pure factory functions that instantiate external clients.
