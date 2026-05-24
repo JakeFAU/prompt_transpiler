@@ -1,0 +1,1 @@
+## 2024-05-24 - [Cache LLM Providers] **Learning:** Factory functions that return API clients should use @functools.cache to reuse HTTP connections. If they are global, cache MUST be cleared in an autouse=True fixture to avoid cross-test pollution. **Action:** Look for factory functions and cache them, making sure to clear caches in conftest.
