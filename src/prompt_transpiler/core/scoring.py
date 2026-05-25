@@ -56,6 +56,16 @@ class PairwisePreferenceAlgorithm(ScoringAlgorithm):
     constraint_weight: float = 0.2
 
     def calculate_score(self, candidate: CandidatePrompt, original: OriginalPrompt) -> float:
+        """
+        Calculates a final float score based on pairwise preference verdicts.
+
+        Args:
+            candidate: The transpiled candidate prompt to evaluate.
+            original: The original prompt acting as the baseline.
+
+        Returns:
+            float: The computed score for the candidate.
+        """
         score = 0.0
         intent_score = _component_score(
             candidate.primary_intent_verdict, candidate.primary_intent_score
@@ -87,6 +97,16 @@ class WeightedScoreAlgorithm(ScoringAlgorithm):
     constraint_weight: float = 0.2
 
     def calculate_score(self, candidate: CandidatePrompt, original: OriginalPrompt) -> float:
+        """
+        Calculates a standard weighted average over component scores.
+
+        Args:
+            candidate: The transpiled candidate prompt to evaluate.
+            original: The original prompt acting as the baseline.
+
+        Returns:
+            float: The computed score for the candidate.
+        """
         # If Judge hasn't run, score is 0
         if candidate.primary_intent_score is None:
             return 0.0
@@ -117,6 +137,16 @@ class GeometricMeanAlgorithm(ScoringAlgorithm):
     """
 
     def calculate_score(self, candidate: CandidatePrompt, original: OriginalPrompt) -> float:
+        """
+        Calculates the geometric mean of component scores.
+
+        Args:
+            candidate: The transpiled candidate prompt to evaluate.
+            original: The original prompt acting as the baseline.
+
+        Returns:
+            float: The computed score for the candidate.
+        """
         # Use a small epsilon to prevent log(0) or total zeroing if strictness isn't desired
         epsilon = 0.01
 
@@ -146,6 +176,16 @@ class PenaltyAlgorithm(ScoringAlgorithm):
     CRITICAL_PENALTY: float = 1.0
 
     def calculate_score(self, candidate: CandidatePrompt, original: OriginalPrompt) -> float:
+        """
+        Calculates a score by deducting penalties for failures.
+
+        Args:
+            candidate: The transpiled candidate prompt to evaluate.
+            original: The original prompt acting as the baseline.
+
+        Returns:
+            float: The computed score for the candidate.
+        """
         score = 1.0
 
         # 1. Intent Failure (Critical)
@@ -172,6 +212,16 @@ class DynamicScoringAlgorithm(ScoringAlgorithm):
     """
 
     def calculate_score(self, candidate: CandidatePrompt, original: OriginalPrompt) -> float:
+        """
+        Adapts the scoring weights based on the original prompt's mode.
+
+        Args:
+            candidate: The transpiled candidate prompt to evaluate.
+            original: The original prompt acting as the baseline.
+
+        Returns:
+            float: The computed score for the candidate.
+        """
         # Check metadata from the Decompiler step (you'll need to populate this in decompiler.py)
 
         mode = getattr(original, "mode", "balanced")
@@ -225,6 +275,12 @@ class LLMAdjudicator(IJudge, BaseRole):
 
     @property
     def role_name(self) -> str:
+        """
+        Returns the name of the role.
+
+        Returns:
+            str: The name of the role ("judge").
+        """
         return "judge"
 
     async def evaluate(self, candidate: CandidatePrompt, original: OriginalPrompt) -> float:
