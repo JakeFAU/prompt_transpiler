@@ -143,7 +143,7 @@ class DuckDBJobStore:
         columns, values = _to_update_clause(fields)
         with self._lock:
             self._conn.execute(
-                f"UPDATE compile_jobs SET {columns} WHERE job_id = ?",
+                f"UPDATE compile_jobs SET {columns} WHERE job_id = ?",  # nosec B608
                 [*values, job_id],
             )
 
@@ -232,7 +232,7 @@ class DuckDBJobStore:
         try:
             self.close()
         except Exception:
-            pass
+            pass  # nosec B110
 
 
 class SQLiteJobStore:
@@ -316,7 +316,7 @@ class SQLiteJobStore:
         columns, values = _to_update_clause(fields)
         with self._lock:
             self._conn.execute(
-                f"UPDATE compile_jobs SET {columns} WHERE job_id = ?",
+                f"UPDATE compile_jobs SET {columns} WHERE job_id = ?",  # nosec B608
                 [*values, job_id],
             )
             self._conn.commit()
@@ -407,7 +407,7 @@ class SQLiteJobStore:
         try:
             self.close()
         except Exception:
-            pass
+            pass  # nosec B110
 
 
 class MemoryJobStore:
@@ -559,6 +559,21 @@ def _row_to_record(row: tuple[Any, ...]) -> JobRecord:
     }
 
 
+_ALLOWED_UPDATE_COLUMNS = {
+    "status",
+    "request_json",
+    "result_json",
+    "error_json",
+    "updated_at",
+    "started_at",
+    "completed_at",
+    "stage",
+    "progress_json",
+    "cancel_requested",
+    "worker_id",
+}
+
+
 def _to_update_clause(fields: dict[str, Any]) -> tuple[str, list[Any]]:
     """Convert update fields into a SQL clause and parameter list."""
     columns: list[str] = []
@@ -571,6 +586,10 @@ def _to_update_clause(fields: dict[str, Any]) -> tuple[str, list[Any]]:
             encoded_value = json_dumps(value)
         if key == "cancel_requested":
             encoded_value = 1 if value else 0
+
+        if db_key not in _ALLOWED_UPDATE_COLUMNS:
+            raise ValueError(f"Invalid column for update: {db_key}")
+
         columns.append(f"{db_key} = ?")
         values.append(encoded_value)
     return ", ".join(columns), values
