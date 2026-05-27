@@ -1,0 +1,2 @@
+
+## 2026-05-27 - [Valid JSON Primitive from LLM] **Edge Case:** [LLM returning a valid JSON boolean instead of a dictionary to Judge] **Learning:** [Valid JSON that is not a dictionary causes TypeError when checking for keys, but outer evaluate() correctly catches it and safely returns 0.0] **Action:** [Always test JSON parsers with valid non-dictionary JSON inputs like lists, booleans, and nulls]
