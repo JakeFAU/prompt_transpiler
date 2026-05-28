@@ -161,3 +161,34 @@ async def test_llm_adjudicator_failure(mock_model):
         score = await judge.evaluate(candidate, original)
         assert score == 0.0
         # Should log error but not raise, based on implementation
+
+
+@pytest.mark.asyncio
+async def test_llm_adjudicator_unexpected_json_type(mock_model):
+    """
+    Edge Case: The LLMAdjudicator expects a JSON dictionary. If the LLM returns valid JSON
+    that parses to a list (or boolean), internal dict methods like .get() will raise an
+    AttributeError/TypeError. The evaluate() method should catch this generic exception
+    and safely return 0.0.
+    """
+    with (
+        patch("prompt_transpiler.core.scoring.get_llm_provider") as mock_get_provider,
+        patch("prompt_transpiler.core.scoring.token_collector.add") as _mock_token_add,
+    ):
+        mock_provider = AsyncMock()
+        mock_provider.generate.return_value = LLMResponse(
+            content="[]", model_name="gpt-4o", usage=TokenUsage(total_tokens=10)
+        )
+        mock_get_provider.return_value = mock_provider
+
+        judge = LLMAdjudicator()
+        original = OriginalPrompt(
+            payload=PromptPayload(messages=[Message(role="user", content="orig")]), model=mock_model
+        )
+        candidate = CandidatePrompt(
+            payload=PromptPayload(messages=[Message(role="user", content="cand")]), model=mock_model
+        )
+
+        score = await judge.evaluate(candidate, original)
+        assert score == 0.0
+        mock_provider.generate.assert_called_once()

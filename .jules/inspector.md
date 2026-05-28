@@ -1,0 +1,1 @@
+## 2024-05-28 - LLMAdjudicator JSON Evaluation **Edge Case:** The LLM returns valid JSON that is not a dictionary (e.g., an array). **Learning:** The internal dict methods fail, but the outer method catches the exception and safely returns 0.0. **Action:** Test prompt evaluation boundaries with non-dictionary valid JSON.
