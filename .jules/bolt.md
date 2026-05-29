@@ -1,0 +1,1 @@
+## 2025-02-27 - Memoize LLM Provider Factory **Learning:** Reusing stateless API clients using @functools.cache prevents significant TLS overhead on every API call. **Action:** Always use @functools.cache on factory functions that return stateless API clients, and ensure an autouse fixture clears the cache during testing to avoid suite pollution.
