@@ -12,6 +12,7 @@ across implementations. Jobs are stored with full metadata including
 request payloads, results, errors, and lifecycle timestamps.
 """
 
+import contextlib
 import sqlite3
 import threading
 from typing import Any, Protocol, cast
@@ -143,7 +144,7 @@ class DuckDBJobStore:
         columns, values = _to_update_clause(fields)
         with self._lock:
             self._conn.execute(
-                f"UPDATE compile_jobs SET {columns} WHERE job_id = ?",
+                f"UPDATE compile_jobs SET {columns} WHERE job_id = ?",  # nosec B608
                 [*values, job_id],
             )
 
@@ -189,7 +190,7 @@ class DuckDBJobStore:
         self.update_job(
             job_id,
             status=JobStatus.SUCCEEDED.value,
-            result_json=json_dumps(result),
+            result=result,
             completed_at=utc_now_iso(),
             stage="completed",
         )
@@ -199,7 +200,7 @@ class DuckDBJobStore:
         self.update_job(
             job_id,
             status=JobStatus.FAILED.value,
-            error_json=json_dumps(error),
+            error=error,
             completed_at=utc_now_iso(),
             stage="failed",
         )
@@ -229,10 +230,8 @@ class DuckDBJobStore:
             self._conn.close()
 
     def __del__(self) -> None:
-        try:
+        with contextlib.suppress(Exception):
             self.close()
-        except Exception:
-            pass
 
 
 class SQLiteJobStore:
@@ -316,7 +315,7 @@ class SQLiteJobStore:
         columns, values = _to_update_clause(fields)
         with self._lock:
             self._conn.execute(
-                f"UPDATE compile_jobs SET {columns} WHERE job_id = ?",
+                f"UPDATE compile_jobs SET {columns} WHERE job_id = ?",  # nosec B608
                 [*values, job_id],
             )
             self._conn.commit()
@@ -363,7 +362,7 @@ class SQLiteJobStore:
         self.update_job(
             job_id,
             status=JobStatus.SUCCEEDED.value,
-            result_json=json_dumps(result),
+            result=result,
             completed_at=utc_now_iso(),
             stage="completed",
         )
@@ -373,7 +372,7 @@ class SQLiteJobStore:
         self.update_job(
             job_id,
             status=JobStatus.FAILED.value,
-            error_json=json_dumps(error),
+            error=error,
             completed_at=utc_now_iso(),
             stage="failed",
         )
@@ -404,10 +403,8 @@ class SQLiteJobStore:
             self._conn.close()
 
     def __del__(self) -> None:
-        try:
+        with contextlib.suppress(Exception):
             self.close()
-        except Exception:
-            pass
 
 
 class MemoryJobStore:
@@ -559,11 +556,29 @@ def _row_to_record(row: tuple[Any, ...]) -> JobRecord:
     }
 
 
+_ALLOWED_UPDATE_FIELDS = {
+    "status",
+    "request",
+    "result",
+    "error",
+    "created_at",
+    "updated_at",
+    "started_at",
+    "completed_at",
+    "stage",
+    "progress",
+    "cancel_requested",
+    "worker_id",
+}
+
+
 def _to_update_clause(fields: dict[str, Any]) -> tuple[str, list[Any]]:
     """Convert update fields into a SQL clause and parameter list."""
     columns: list[str] = []
     values: list[Any] = []
     for key, value in fields.items():
+        if key not in _ALLOWED_UPDATE_FIELDS:
+            raise ValueError(f"Invalid update field: {key}")
         db_key = key
         encoded_value = value
         if key in {"request", "result", "error", "progress"}:
