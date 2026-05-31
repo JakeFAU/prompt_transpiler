@@ -51,6 +51,38 @@ async def test_pilot_success(mock_model):
 
 
 @pytest.mark.asyncio
+async def test_pilot_empty_response(mock_model):
+    """
+    🕵️ Inspector: Add edge-case test for DefaultPilot handling an empty response string.
+
+    💡 What: Tests how `DefaultPilot.test_candidate` handles a scenario where the LLM provider
+           returns an empty string.
+    🎯 Edge Case: The provider doesn't throw an exception, but returns an empty string `""`
+               due to a glitch, max_tokens reached early, or an API error masked as empty text.
+    🛡️ Mocking: The `get_llm_provider` function is mocked to return an AsyncMock that yields
+               an `LLMResponse` with `content=""`.
+    """
+    with patch("prompt_transpiler.core.roles.pilot.get_llm_provider") as mock_get_provider:
+        mock_provider = AsyncMock()
+        mock_provider.generate.return_value = LLMResponse(
+            content="", model_name="gpt-4", usage=TokenUsage(total_tokens=10)
+        )
+        mock_get_provider.return_value = mock_provider
+
+        pilot = DefaultPilot()
+        candidate = CandidatePrompt(
+            payload=PromptPayload(messages=[Message(role="user", content="Prompt")]),
+            model=mock_model,
+        )
+
+        result = await pilot.test_candidate(candidate)
+
+        assert result is not None
+        assert result.response == ""
+        mock_provider.generate.assert_called_once()
+
+
+@pytest.mark.asyncio
 async def test_pilot_failure(mock_model):
     with patch("prompt_transpiler.core.roles.pilot.get_llm_provider") as mock_get_provider:
         mock_provider = AsyncMock()
