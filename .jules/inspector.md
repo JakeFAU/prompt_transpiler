@@ -1,0 +1,1 @@
+## 2025-05-18 - Missing edge-case tests in Pilot evaluation **Edge Case:** LLM Provider unexpectedly returns an empty string or malformed/garbage response **Learning:** The system handles general exceptions but might pass empty responses as valid if not properly evaluated **Action:** Write tests for empty string or malformed outputs
