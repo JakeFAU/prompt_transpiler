@@ -6,6 +6,12 @@ from prompt_transpiler.dto.models import (
     PromptStyle,
     Provider,
 )
+from prompt_transpiler.llm.factory import get_llm_provider
+
+
+@pytest.fixture(autouse=True)
+def _clear_provider_cache():
+    get_llm_provider.cache_clear()
 
 
 @pytest.fixture
