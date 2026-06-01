@@ -166,6 +166,9 @@ class PromptTranspilerPipeline:
             max_retries: Optional override for maximum optimization attempts.
             source_provider: Provider for source model (default: openai).
             target_provider: Provider for target model (default: openai).
+
+        Raises:
+            RuntimeError: If the pipeline fails to generate any candidate prompt.
         """
         if max_retries is None:
             max_retries = self.max_retries
