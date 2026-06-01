@@ -97,6 +97,26 @@ async def test_generate_with_schema(mock_openai):
 
 
 @pytest.mark.asyncio
+async def test_generate_empty_choices(mock_openai):
+    """
+    Edge Case: The API returns a valid ChatCompletion structure but the `choices` list is empty.
+    This tests that `response.choices[0]` raises an IndexError when the API misbehaves.
+    """
+    mock_client_instance = mock_openai.return_value
+    mock_completion = MagicMock()
+    mock_completion.choices = []
+    mock_completion.usage = MagicMock(prompt_tokens=0, completion_tokens=0, total_tokens=0)
+    mock_completion.id = "test-empty-id"
+    mock_client_instance.chat.completions.create = AsyncMock(return_value=mock_completion)
+
+    adapter = OpenAIAdapter()
+    with pytest.raises(IndexError):
+        await adapter.generate(
+            system_prompt="System", user_prompt="User", model_name="gpt-4", config={}
+        )
+
+
+@pytest.mark.asyncio
 async def test_available_models(mock_openai):
     """Test fetching available models."""
     mock_client_instance = mock_openai.return_value
