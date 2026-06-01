@@ -14,6 +14,7 @@ The LLMAdjudicator prefers pairwise comparisons and derives numeric scores from
 those verdicts for downstream algorithms.
 """
 
+import functools
 import json
 import math
 
@@ -205,6 +206,7 @@ _ALGORITHM_CLASSES: dict[str, type[ScoringAlgorithm]] = {
 }
 
 
+@functools.cache
 def get_scoring_algorithm(name: str) -> ScoringAlgorithm:
     """Factory to get scoring algorithm by name."""
     # Default to pairwise if unknown

@@ -1,11 +1,19 @@
 import pytest
 
+from prompt_transpiler.core.scoring import get_scoring_algorithm
 from prompt_transpiler.dto.models import (
     Model,
     ModelProviderType,
     PromptStyle,
     Provider,
 )
+from prompt_transpiler.llm.factory import get_llm_provider
+
+
+@pytest.fixture(autouse=True)
+def _clear_factory_caches():
+    get_scoring_algorithm.cache_clear()
+    get_llm_provider.cache_clear()
 
 
 @pytest.fixture
