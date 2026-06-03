@@ -14,6 +14,7 @@ The LLMAdjudicator prefers pairwise comparisons and derives numeric scores from
 those verdicts for downstream algorithms.
 """
 
+import functools
 import json
 import math
 
@@ -205,6 +206,10 @@ _ALGORITHM_CLASSES: dict[str, type[ScoringAlgorithm]] = {
 }
 
 
+# ⚡ Bolt Optimization: Cache the scoring algorithm instances.
+# Since these classes are stateless, reusing the same instance avoids repeated object instantiation
+# during high-throughput transpilation loops.
+@functools.cache
 def get_scoring_algorithm(name: str) -> ScoringAlgorithm:
     """Factory to get scoring algorithm by name."""
     # Default to pairwise if unknown
