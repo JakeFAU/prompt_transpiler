@@ -1,5 +1,7 @@
 """Factory for constructing LLM provider adapters."""
 
+import functools
+
 from prompt_transpiler.llm.anthropic import AnthropicAdapter
 from prompt_transpiler.llm.base import LLMProvider
 from prompt_transpiler.llm.gemini import GeminiAdapter
@@ -7,6 +9,9 @@ from prompt_transpiler.llm.huggingface import HuggingFaceAdapter
 from prompt_transpiler.llm.openai import OpenAIAdapter
 
 
+# Cache LLM provider instances to reuse HTTP connection pools across the application lifecycle
+# and avoid significant TLS overhead on every API call.
+@functools.cache
 def get_llm_provider(provider_name: str) -> LLMProvider:
     """
     Factory function to get an LLM provider instance based on the provider name.
