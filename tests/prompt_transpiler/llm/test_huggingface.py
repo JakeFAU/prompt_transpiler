@@ -108,3 +108,18 @@ async def test_available_models(mock_hf_client, mock_list_models):
     assert "model1" in models
     assert "model2" in models
     mock_list_models.assert_called_once()
+
+
+@pytest.mark.asyncio
+async def test_available_models_api_failure(mock_hf_client, mock_list_models):
+    """
+    Test how the system handles an external API failure during model fetching.
+    Edge Case: Hugging Face Hub API raises an exception (e.g., Timeout, ConnectionError).
+    """
+    mock_list_models.side_effect = Exception("Connection timed out")
+
+    adapter = HuggingFaceAdapter()
+    models = await adapter.available_models()
+
+    assert models == []
+    mock_list_models.assert_called_once()
