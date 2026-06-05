@@ -143,7 +143,6 @@ async def test_generate_with_complex_schema_combinators_and_lists(mock_openai):
     assert enforced_schema["properties"]["union_field"]["allOf"][0]["additionalProperties"] is False
 
 
-
 @pytest.mark.asyncio
 async def test_available_models(mock_openai):
     """Test fetching available models."""
