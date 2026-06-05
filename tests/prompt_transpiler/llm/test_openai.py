@@ -97,6 +97,53 @@ async def test_generate_with_schema(mock_openai):
 
 
 @pytest.mark.asyncio
+async def test_generate_with_complex_schema_combinators_and_lists(mock_openai):
+    """
+    Test schema enforcement when given complex combinatorial logic (anyOf, oneOf, allOf)
+    and list-type items. Validates that strict schema conversion correctly traverses
+    these structures to inject 'additionalProperties': False.
+    """
+    mock_client_instance = mock_openai.return_value
+    mock_completion = MagicMock()
+    mock_completion.choices = [MagicMock(message=MagicMock(content="{}"))]
+    mock_completion.usage = MagicMock(prompt_tokens=0, completion_tokens=0, total_tokens=0)
+    mock_client_instance.chat.completions.create = AsyncMock(return_value=mock_completion)
+
+    adapter = OpenAIAdapter()
+
+    response_schema = {
+        "type": "object",
+        "properties": {
+            "list_field": {
+                "type": "array",
+                "items": [{"type": "object", "properties": {"a": {"type": "string"}}}],
+            },
+            "union_field": {
+                "anyOf": [{"type": "object", "properties": {"b": {"type": "string"}}}],
+                "oneOf": [{"type": "object", "properties": {"d": {"type": "string"}}}],
+                "allOf": [{"type": "object", "properties": {"e": {"type": "string"}}}],
+            },
+        },
+    }
+
+    await adapter.generate(
+        system_prompt="Sys",
+        user_prompt="Usr",
+        model_name="gpt-4",
+        config={},
+        response_schema=response_schema,
+    )
+
+    call_kwargs = mock_client_instance.chat.completions.create.call_args.kwargs
+    enforced_schema = call_kwargs["response_format"]["json_schema"]["schema"]
+
+    assert enforced_schema["properties"]["list_field"]["items"][0]["additionalProperties"] is False
+    assert enforced_schema["properties"]["union_field"]["anyOf"][0]["additionalProperties"] is False
+    assert enforced_schema["properties"]["union_field"]["oneOf"][0]["additionalProperties"] is False
+    assert enforced_schema["properties"]["union_field"]["allOf"][0]["additionalProperties"] is False
+
+
+@pytest.mark.asyncio
 async def test_available_models(mock_openai):
     """Test fetching available models."""
     mock_client_instance = mock_openai.return_value
