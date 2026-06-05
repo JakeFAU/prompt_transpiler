@@ -1,0 +1,1 @@
+## 2024-06-05 - Factory Caching **Learning:** Caching global factories that return stateless API clients is effective but requires careful cleanup in `conftest.py` using `autouse=True` fixtures to prevent cross-test pollution. **Action:** Always clear `@functools.cache` on globals in pytest fixtures.
