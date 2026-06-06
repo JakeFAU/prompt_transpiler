@@ -3,7 +3,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from prompt_transpiler.llm.openai import OpenAIAdapter
+from prompt_transpiler.llm.openai import OpenAIAdapter, _prepare_strict_schema
 
 
 @pytest.fixture(autouse=True)
@@ -94,6 +94,34 @@ async def test_generate_with_schema(mock_openai):
     assert enforced_schema["required"] == ["foo", "nested"]
     # Ensure original schema is untouched
     assert "additionalProperties" not in original_schema
+
+
+def test_prepare_strict_schema_deeply_nested_empty():
+    """
+    Edge Case: The schema is a deeply nested, unexpectedly empty JSON structure.
+    We test `_prepare_strict_schema` to ensure it safely handles empty dicts
+    and lists without crashing, correctly attaching strict mode rules like
+    `additionalProperties: False` and empty `required` arrays when applicable.
+    """
+    empty_schema = {
+        "type": "object",
+        "properties": {
+            "empty_nested": {"type": "object"},
+            "empty_list": {"type": "array", "items": {"type": "object"}},
+            "complex_empty": {"anyOf": [{"type": "object"}]},
+        },
+    }
+
+    strict_schema = _prepare_strict_schema(empty_schema)
+
+    assert strict_schema["additionalProperties"] is False
+    assert "required" in strict_schema
+
+    properties = strict_schema.get("properties", {})
+    assert properties["empty_nested"]["additionalProperties"] is False
+    assert "required" not in properties["empty_nested"]  # Because no properties defined
+    assert properties["empty_list"]["items"]["additionalProperties"] is False
+    assert properties["complex_empty"]["anyOf"][0]["additionalProperties"] is False
 
 
 @pytest.mark.asyncio
