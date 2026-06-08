@@ -1,5 +1,4 @@
-"""
-Scoring algorithms and LLM-based evaluation for prompt quality.
+"""Scoring algorithms and LLM-based evaluation for prompt quality.
 
 This module implements the Judge role's scoring strategies, providing multiple
 algorithms to evaluate how well a transpiled prompt matches the original intent:
@@ -44,8 +43,7 @@ TIE_SCORE = VERDICT_SCORE["tie"]
 
 @define
 class PairwisePreferenceAlgorithm(ScoringAlgorithm):
-    """
-    Default strategy.
+    """Default strategy.
 
     Uses mechanically-derived scores from pairwise verdicts:
     candidate win = 1.0, tie = 0.5, baseline win = 0.0.
@@ -56,6 +54,16 @@ class PairwisePreferenceAlgorithm(ScoringAlgorithm):
     constraint_weight: float = 0.2
 
     def calculate_score(self, candidate: CandidatePrompt, original: OriginalPrompt) -> float:
+        """Calculate the score based on pairwise preference verdicts.
+
+        Args:
+            candidate: The transpiled candidate prompt being evaluated.
+            original: The original baseline prompt and response.
+
+        Returns:
+            A floating point score representing the candidate's quality compared to the baseline.
+
+        """
         score = 0.0
         intent_score = _component_score(
             candidate.primary_intent_verdict, candidate.primary_intent_score
@@ -73,8 +81,7 @@ class PairwisePreferenceAlgorithm(ScoringAlgorithm):
 
 @define
 class WeightedScoreAlgorithm(ScoringAlgorithm):
-    """
-    Standard scoring strategy.
+    """Standard scoring strategy.
 
     Weights:
     - Primary Intent: 50%
@@ -87,6 +94,16 @@ class WeightedScoreAlgorithm(ScoringAlgorithm):
     constraint_weight: float = 0.2
 
     def calculate_score(self, candidate: CandidatePrompt, original: OriginalPrompt) -> float:
+        """Calculate a weighted average score from numeric component scores.
+
+        Args:
+            candidate: The transpiled candidate prompt being evaluated.
+            original: The original baseline prompt and response.
+
+        Returns:
+            A floating point weighted score between 0.0 and 1.0.
+
+        """
         # If Judge hasn't run, score is 0
         if candidate.primary_intent_score is None:
             return 0.0
@@ -111,12 +128,22 @@ class WeightedScoreAlgorithm(ScoringAlgorithm):
 
 @define
 class GeometricMeanAlgorithm(ScoringAlgorithm):
-    """
-    Strict 'Compiler Mode'. If any component is weak, the whole score tanks.
+    """Strict 'Compiler Mode'. If any component is weak, the whole score tanks.
+
     Best for code generation, JSON formatting, or strict constraints.
     """
 
     def calculate_score(self, candidate: CandidatePrompt, original: OriginalPrompt) -> float:
+        """Calculate the geometric mean of component scores to penalize weak components heavily.
+
+        Args:
+            candidate: The transpiled candidate prompt being evaluated.
+            original: The original baseline prompt and response.
+
+        Returns:
+            The geometric mean score as a float.
+
+        """
         # Use a small epsilon to prevent log(0) or total zeroing if strictness isn't desired
         epsilon = 0.01
 
@@ -136,8 +163,8 @@ class GeometricMeanAlgorithm(ScoringAlgorithm):
 
 @define
 class PenaltyAlgorithm(ScoringAlgorithm):
-    """
-    Linter style. Starts at 100% and deducts points for failures.
+    """Linter style. Starts at 100% and deducts points for failures.
+
     Good for ensuring compliance without demanding perfection.
     """
 
@@ -146,6 +173,16 @@ class PenaltyAlgorithm(ScoringAlgorithm):
     CRITICAL_PENALTY: float = 1.0
 
     def calculate_score(self, candidate: CandidatePrompt, original: OriginalPrompt) -> float:
+        """Calculate the score by deducting penalties for failures from a starting score of 1.0.
+
+        Args:
+            candidate: The transpiled candidate prompt being evaluated.
+            original: The original baseline prompt and response.
+
+        Returns:
+            A floating point score bounded between 0.0 and 1.0.
+
+        """
         score = 1.0
 
         # 1. Intent Failure (Critical)
@@ -167,11 +204,19 @@ class PenaltyAlgorithm(ScoringAlgorithm):
 
 @define
 class DynamicScoringAlgorithm(ScoringAlgorithm):
-    """
-    Adapts based on the prompt type detected by the Decompiler.
-    """
+    """Adapts based on the prompt type detected by the Decompiler."""
 
     def calculate_score(self, candidate: CandidatePrompt, original: OriginalPrompt) -> float:
+        """Calculate a dynamically weighted score based on the detected prompt mode.
+
+        Args:
+            candidate: The transpiled candidate prompt being evaluated.
+            original: The original baseline prompt and response containing the mode.
+
+        Returns:
+            A dynamically weighted score based on the prompt type.
+
+        """
         # Check metadata from the Decompiler step (you'll need to populate this in decompiler.py)
 
         mode = getattr(original, "mode", "balanced")
@@ -206,7 +251,7 @@ _ALGORITHM_CLASSES: dict[str, type[ScoringAlgorithm]] = {
 
 
 def get_scoring_algorithm(name: str) -> ScoringAlgorithm:
-    """Factory to get scoring algorithm by name."""
+    """Get the scoring algorithm by name."""
     # Default to pairwise if unknown
     cls = _ALGORITHM_CLASSES.get(name.lower(), PairwisePreferenceAlgorithm)
     return cls()
@@ -214,9 +259,7 @@ def get_scoring_algorithm(name: str) -> ScoringAlgorithm:
 
 @define
 class LLMAdjudicator(IJudge, BaseRole):
-    """
-    Judge Role: Measures the quality of the response using an LLM.
-    """
+    """Judge Role: Measures the quality of the response using an LLM."""
 
     provider_name: str = "openai"
     model_name: str = "gpt-4o"
@@ -225,12 +268,22 @@ class LLMAdjudicator(IJudge, BaseRole):
 
     @property
     def role_name(self) -> str:
+        """Gets the identifier name for this role."""
         return "judge"
 
     async def evaluate(self, candidate: CandidatePrompt, original: OriginalPrompt) -> float:
-        """
-        Runs the evaluation and returns 0.0 (legacy return).
-        The component scores are updated on the Candidate object.
+        """Run the LLM evaluation and applies the resulting scores to the candidate object.
+
+        Args:
+            candidate: The transpiled candidate prompt to evaluate.
+            original: The original baseline prompt and response for comparison.
+
+        Returns:
+            0.0 (Legacy return. The final score is calculated by the Pipeline using the Strategy).
+
+        Raises:
+            EvaluationError: If the Judge LLM returns invalid JSON.
+
         """
         attributes = self._get_base_attributes()
         if self.scoring_algorithm:

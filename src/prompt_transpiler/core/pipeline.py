@@ -67,8 +67,7 @@ def _default_diff_agent() -> IDiffAgent:
 
 @define
 class PromptTranspilerPipeline:
-    """
-    The main orchestration engine for the Prompt Transpiler.
+    """The main orchestration engine for the Prompt Transpiler.
 
     Uses Dependency Injection for all roles to allow swapping strategies.
     """
@@ -120,8 +119,7 @@ class PromptTranspilerPipeline:
     async def _annotate_diff(
         self, candidate: CandidatePrompt | None, original: OriginalPrompt
     ) -> CandidatePrompt | None:
-        """
-        Run the diff agent to summarize how the candidate differs from the original prompt.
+        """Run the diff agent to summarize how the candidate differs from the original prompt.
         Failures are swallowed to avoid blocking transpilation.
         """
         if candidate is None:
@@ -156,8 +154,7 @@ class PromptTranspilerPipeline:
         source_provider: str = "openai",
         target_provider: str = "openai",
     ) -> CandidatePrompt:
-        """
-        Execute the prompt transpilation pipeline.
+        """Execute the prompt transpilation pipeline.
 
         Args:
             raw_prompt: The original prompt text or PromptPayload to be converted.
@@ -166,6 +163,7 @@ class PromptTranspilerPipeline:
             max_retries: Optional override for maximum optimization attempts.
             source_provider: Provider for source model (default: openai).
             target_provider: Provider for target model (default: openai).
+
         """
         if max_retries is None:
             max_retries = self.max_retries

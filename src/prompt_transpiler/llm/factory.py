@@ -8,8 +8,7 @@ from prompt_transpiler.llm.openai import OpenAIAdapter
 
 
 def get_llm_provider(provider_name: str) -> LLMProvider:
-    """
-    Factory function to get an LLM provider instance based on the provider name.
+    """Factory function to get an LLM provider instance based on the provider name.
 
     Args:
         provider_name: The name of the provider (e.g., 'openai', 'gemini', 'anthropic').
@@ -19,6 +18,7 @@ def get_llm_provider(provider_name: str) -> LLMProvider:
 
     Raises:
         ValueError: If the provider name is not supported.
+
     """
     normalized_name = provider_name.lower().strip()
 
