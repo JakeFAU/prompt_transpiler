@@ -556,11 +556,22 @@ def _row_to_record(row: tuple[Any, ...]) -> JobRecord:
     }
 
 
-VALID_COLUMNS = frozenset({
-    "status", "request_json", "result_json", "error_json",
-    "created_at", "updated_at", "started_at", "completed_at",
-    "stage", "progress_json", "cancel_requested", "worker_id"
-})
+VALID_COLUMNS = frozenset(
+    {
+        "status",
+        "request_json",
+        "result_json",
+        "error_json",
+        "created_at",
+        "updated_at",
+        "started_at",
+        "completed_at",
+        "stage",
+        "progress_json",
+        "cancel_requested",
+        "worker_id",
+    }
+)
 
 
 def _to_update_clause(fields: dict[str, Any]) -> tuple[str, list[Any]]:
