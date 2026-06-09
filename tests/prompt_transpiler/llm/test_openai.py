@@ -97,6 +97,38 @@ async def test_generate_with_schema(mock_openai):
 
 
 @pytest.mark.asyncio
+async def test_generate_empty_choices(mock_openai):
+    """
+    Test edge case where OpenAI returns an unexpectedly empty choices list
+    (e.g., due to a content policy violation or internal API glitch).
+    Verifies that the adapter fails safely with an IndexError.
+    """
+    mock_client_instance = mock_openai.return_value
+
+    # Mock response with empty choices
+    mock_completion = MagicMock()
+    mock_completion.choices = []
+    mock_completion.usage = MagicMock(
+        prompt_tokens=10,
+        completion_tokens=0,
+        total_tokens=10,
+    )
+    mock_completion.id = "test-empty-id"
+
+    mock_client_instance.chat.completions.create = AsyncMock(return_value=mock_completion)
+
+    adapter = OpenAIAdapter()
+
+    with pytest.raises(IndexError):
+        await adapter.generate(
+            system_prompt="System",
+            user_prompt="User",
+            model_name="gpt-4",
+            config={"max_tokens": 100},
+        )
+
+
+@pytest.mark.asyncio
 async def test_available_models(mock_openai):
     """Test fetching available models."""
     mock_client_instance = mock_openai.return_value
