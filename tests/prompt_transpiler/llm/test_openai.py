@@ -124,7 +124,7 @@ async def test_generate_empty_choices(mock_openai):
             system_prompt="System",
             user_prompt="User",
             model_name="gpt-4",
-            config={"max_tokens": 100}
+            config={"max_tokens": 100},
         )
 
 
